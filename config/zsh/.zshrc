@@ -126,3 +126,6 @@ case ":$PATH:" in *":$PNPM_HOME:"*) ;; *) export PATH="$PNPM_HOME:$PATH" ;; esac
 [[ -f "$HOME/.atuin/bin/env" ]] && . "$HOME/.atuin/bin/env"
 
 command -v atuin >/dev/null 2>&1 && eval "$(atuin init zsh)"
+
+# added by dbx installer
+export PATH="$HOME/.dbx/bin:$PATH"

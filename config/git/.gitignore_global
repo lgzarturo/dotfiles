@@ -31,6 +31,7 @@ build/
 target/
 
 # Agentes
-.claude/
 .memory/
 .mavis/
+
+**/.claude/settings.local.json
