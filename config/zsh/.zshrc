@@ -1,3 +1,12 @@
+# ZSH Config generada automáticamente
+
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="robbyrussell" # Puedes cambiarlo a 'agnoster' o instalar 'starship' después
+
+plugins=(git docker python zsh-autosuggestions zsh-syntax-highlighting sudo history)
+
+source $ZSH/oh-my-zsh.sh
+
 # ─────────────────────────────────────────────
 # zsh config — dotfiles
 # ─────────────────────────────────────────────
@@ -66,6 +75,19 @@ alias fm-status='fedora-maintenance --status'
 alias fm-dry='fedora-maintenance --all --dry-run'
 alias fm-logs='fedora-maintenance --logs'
 
+# --- ALIASES PRODUCTIVIDAD ---
+alias cat='bat --style=plain'
+alias ls='lsd --icon always'
+alias ll='lsd -al --icon always'
+alias lt='lsd -a --tree --level=2 --icon always'
+alias vim='nvim'
+alias v='nvim'
+alias d='docker'
+alias dc='docker compose'
+alias copy='wl-copy'
+alias paste='wl-paste'
+alias py='python3'
+
 # ─── Runtimes ─────────────────────────────
 [ -f ~/.local/bin/mise ] && eval "$(~/.local/bin/mise activate zsh 2>/dev/null)"
 
@@ -73,9 +95,6 @@ alias fm-logs='fedora-maintenance --logs'
 if command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"
 fi
-
-# ─── Local overrides ──────────────────────
-[ -f ~/.zshrc.local ] && source ~/.zshrc.local
 
 # Docker: prefer compose mem_limit <= 4g en este hardware
 
@@ -93,7 +112,6 @@ if [[ -d "$_DOTFILES_BIN" ]]; then
   esac
 fi
 unset _DOTFILES_BIN
-
 
 # Added by Antigravity CLI installer
 export PATH="$HOME/.local/bin:$PATH"
@@ -114,6 +132,10 @@ export SDKMAN_DIR="$HOME/.sdkman"
 
 [[ -f "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
 
+# UV & Bun Paths
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
 export GOPATH="$HOME/go"
 
 export PATH="$HOME/.local/go/bin:$GOPATH/bin:$PATH"
@@ -129,3 +151,30 @@ command -v atuin >/dev/null 2>&1 && eval "$(atuin init zsh)"
 
 # added by dbx installer
 export PATH="$HOME/.dbx/bin:$PATH"
+# --- HERRAMIENTAS MODERNAS ---
+# Atuin (Historial)
+. "$HOME/.atuin/bin/env"
+eval "$(atuin init zsh)"
+
+# Zoxide (Mejor CD)
+eval "$(zoxide init zsh)"
+
+# FZF Config
+export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border"
+eval "$(starship init zsh)"
+
+# GitHub & Git Aliases
+alias lg='lazygit'
+alias gpr='gh pr checkout'
+alias gcreate='gh repo create'
+
+# ─── Local overrides ──────────────────────
+[ -f ~/.zshrc.local ] && source ~/.zshrc.local
+export PATH="/home/algforge/.bootzen/bin:/home/algforge/.bootzen:$PATH"
+
+# fnm
+FNM_PATH="/home/algforge/.local/share/fnm"
+if [ -d "$FNM_PATH" ]; then
+  export PATH="$FNM_PATH:$PATH"
+  eval "$(fnm env --shell zsh)"
+fi
