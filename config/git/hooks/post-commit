@@ -1,0 +1,48 @@
+#!/bin/sh
+# Anota cada commit propio como una línea en el inbox del Segundo Cerebro (my_brain) y después devuelve
+# el control al hook local del repositorio. Solo añade al archivo del día: no confirma ni publica nada.
+# No guarda el asunto del commit (puede traer nombres de clientes): solo repositorio, rama y hash.
+# Se activa por equipo con core.hooksPath; si no encuentra my_brain, no hace nada.
+
+memo() {
+  brain=${MY_BRAIN_DIR:-}
+  if [ -z "$brain" ]; then
+    for d in Documents/GitHub GitHub Projects src work .; do
+      [ -f "$HOME/$d/my_brain/inbox/README.md" ] && brain="$HOME/$d/my_brain" && break
+    done
+  fi
+  [ -n "$brain" ] && [ -d "$brain/inbox" ] || return 0
+
+  # Los commits que rehace un rebase o una secuencia de cherry-pick no son trabajo nuevo.
+  gitdir=$(git rev-parse --git-dir) || return 0
+  [ -d "$gitdir/rebase-merge" ] || [ -d "$gitdir/rebase-apply" ] || [ -d "$gitdir/sequencer" ] && return 0
+
+  # Solo los commits del usuario de este equipo (descarta puntos de control de herramientas).
+  [ "$(git log -1 --format=%ae)" = "$(git config user.email)" ] || return 0
+
+  url=$(git config --get remote.origin.url)
+  repo=$(basename "${url:-$(git rev-parse --show-toplevel)}" .git)
+  [ "$repo" = my_brain ] && return 0
+
+  branch=$(git symbolic-ref --short -q HEAD || echo "sin rama")
+  hash=$(git rev-parse --short HEAD)
+  case $(uname -s) in
+    Darwin) team=macos ;;
+    Linux) team=fedora ;;
+    *) team=windows ;;
+  esac
+
+  file="$brain/inbox/$(date +%F)-$team.md"
+  if [ ! -f "$file" ]; then
+    printf '## %s\n\n' "$(date +%F)" > "$file"
+  elif [ -n "$(tail -c 1 "$file")" ]; then
+    echo >> "$file"
+  fi
+  printf -- '- %s avance: @%s Commit %s en la rama %s. [hook:git:%s:%s]\n' \
+    "$(date +%H:%M)" "$repo" "$hash" "$branch" "$repo" "$hash" >> "$file"
+}
+memo 2>/dev/null
+
+hook="$(git rev-parse --git-common-dir)/hooks/$(basename "$0")"
+[ -x "$hook" ] && exec "$hook" "$@"
+exit 0

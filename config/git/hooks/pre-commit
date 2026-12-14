@@ -1,0 +1,7 @@
+#!/bin/sh
+# Con core.hooksPath apuntando a esta carpeta, Git deja de mirar .git/hooks del repositorio.
+# Este archivo devuelve el control al hook local del mismo nombre, si existe (Git LFS, pre-commit, etc.).
+# Es idéntico para todos los hooks salvo post-commit.
+hook="$(git rev-parse --git-common-dir)/hooks/$(basename "$0")"
+[ -x "$hook" ] && exec "$hook" "$@"
+exit 0
