@@ -1,7 +1,7 @@
 # ZSH Config generada automáticamente
 
 export ZSH="$HOME/.oh-my-zsh"
-ZSH_THEME="robbyrussell" # Puedes cambiarlo a 'agnoster' o instalar 'starship' después
+ZSH_THEME="${ZSH_THEME-robbyrussell}"
 
 plugins=(git docker python zsh-autosuggestions zsh-syntax-highlighting sudo history)
 
@@ -91,11 +91,6 @@ alias py='python3'
 # ─── Runtimes ─────────────────────────────
 [ -f ~/.local/bin/mise ] && eval "$(~/.local/bin/mise activate zsh 2>/dev/null)"
 
-# ─── Starship ─────────────────────────────
-if command -v starship >/dev/null 2>&1; then
-  eval "$(starship init zsh)"
-fi
-
 # Docker: prefer compose mem_limit <= 4g en este hardware
 
 export CURSOR_MAX_MEMORY=4096
@@ -161,7 +156,10 @@ eval "$(zoxide init zsh)"
 
 # FZF Config
 export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border"
-eval "$(starship init zsh)"
+
+if [[ ${DOTFILES_PROMPT:-starship} != omz ]] && command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+fi
 
 # GitHub & Git Aliases
 alias lg='lazygit'
@@ -177,4 +175,10 @@ FNM_PATH="/home/algforge/.local/share/fnm"
 if [ -d "$FNM_PATH" ]; then
   export PATH="$FNM_PATH:$PATH"
   eval "$(fnm env --shell zsh)"
+fi
+
+# Cargar después del tema y los ajustes locales, también si .zshrc es un enlace.
+if [[ -o interactive ]]; then
+  source "${${(%):-%x}:A:h}/harness-hud.zsh"
+  source "${${(%):-%x}:A:h}/dotfiles-help.zsh"
 fi

@@ -8,6 +8,8 @@
 
 ## Índice
 
+- [HUD de proyectos en Zsh](#hud-de-proyectos-en-zsh)
+- [Guía de comandos en Zsh](#guía-de-comandos-en-zsh)
 - [Scripts disponibles en la terminal (bin/)](#scripts-disponibles-en-la-terminal-bin)
   - [gen-apikey](#gen-apikey)
   - [gen-password](#gen-password)
@@ -31,6 +33,82 @@
   - [hardware/fix-howdy.sh](#hardwarefix-howdysh)
   - [desktop/switch-dm.sh](#desktopswitch-dmsh)
 - [Cómo agregar más scripts](#cómo-agregar-más-scripts)
+
+---
+
+## Guía de comandos en Zsh
+
+Pulsa **Ctrl+Shift+H** en el prompt para consultar los comandos, sus argumentos,
+los alias, los scripts y las funciones de estos dotfiles desde cualquier carpeta.
+La guía lee el repositorio cada vez que la abres. Pulsa **/** para buscar,
+**n** para la siguiente coincidencia y **q** para volver al comando que estabas
+escribiendo.
+
+En Kitty, el atajo ocupa la combinación que abría el historial de la terminal.
+Recarga su configuración con **Ctrl+Shift+F5** o abre una instancia nueva.
+En terminales que reservan el atajo o lo envían como Retroceso, pulsa **Ctrl+X**,
+suelta las teclas y pulsa **h**. Ambos atajos se cargan al iniciar Zsh.
+
+También puedes abrir la guía por nombre o filtrar por comando, función o ruta.
+
+```zsh
+dotfiles-help
+dotfiles-help worktree
+dotfiles-help detect_os
+```
+
+Las funciones incluyen archivo y línea. Para invocar una función interna de un
+script, usa el comando que la contiene. Para probar una función de biblioteca,
+abre su intérprete y carga el archivo. Por ejemplo, con la instalación habitual:
+
+```bash
+bash
+source ~/.dotfiles/lib/detect.sh
+detect_os
+echo "$DOTFILES_OS"
+exit
+```
+
+## HUD de proyectos en Zsh
+
+El prompt derecho muestra la versión del arnés instalado en el proyecto y los
+agentes con configuración local. Por ejemplo, `CodeConductor v1.7.0 ✳ △ ⌘`
+indica soporte para Claude Code, Antigravity y Codex. Si conviven ambos arneses,
+puedes ver `MicroSDD v1.2.0 + CodeConductor v1.7.0`.
+Zsh oculta el prompt derecho cuando falta espacio en la línea.
+
+| Icono | Agente | Señal en el proyecto |
+| --- | --- | --- |
+| ✳ | Claude Code | `CLAUDE.md` o `.claude/` |
+| ♫ | Muse | `.muse/` |
+| △ | Antigravity (agy) | Reglas o workflows en `.agents/` o `.agent/`, o `.agents/mcp_config.json` |
+| ➤ | Cursor | `.cursor/` o `.cursorrules` |
+| ⌘ | Codex | Configuración, instrucciones, agentes, skills, prompts o hooks en `.codex/` |
+
+El HUD busca las señales desde la carpeta actual hasta el primer arnés o la
+raíz del repositorio. Excluye la configuración personal de `$HOME`. Reconoce
+MicroSDD por `install.json` o `sdd.py` en `.microharness/`, y CodeConductor
+por `install-state.json` o `config.yml` en `.codeconductor/`. Para MicroSDD lee
+la declaración `__version__` de `sdd.py`. Para CodeConductor lee el campo
+`harnessVersion` de `install-state.json` con `jq`. Si no puede leer una versión,
+muestra solo el nombre de ese arnés. El HUD se actualiza en cada prompt, incluso
+cuando instalas o actualizas un arnés sin cambiar de carpeta.
+
+Starship sigue siendo el prompt predeterminado si está instalado. Para usar
+un tema de Oh My Zsh, añade estas líneas a `~/.zshenv` y abre una terminal nueva.
+
+```zsh
+DOTFILES_PROMPT=omz
+ZSH_THEME=agnoster
+```
+
+El HUD usa el cian y el magenta de la paleta de la terminal. Puedes ajustar
+ambos colores en `~/.zshrc.local`.
+
+```zsh
+zstyle ':dotfiles:harness-hud' harness-color green
+zstyle ':dotfiles:harness-hud' agent-color blue
+```
 
 ---
 
