@@ -1,0 +1,125 @@
+#!/usr/bin/env zsh
+# dotfiles-help — Guía de comandos, alias y funciones de los dotfiles
+# Uso: dotfiles-help [texto]
+emulate -LR zsh
+setopt extendedglob
+
+root=${0:A:h:h}
+cd -q -- "$root" || exit 1
+query=${(L)*}
+typeset -a commands_list scripts library_files definitions
+typeset -A alias_values
+
+# Lee las declaraciones y las cabeceras de uso sin cargar los archivos.
+index_file() {
+  local file=$1 line usage='' description='' invocation location
+  local name_re='([[:alpha:]_][[:alnum:]_.:-]*)'
+  local shell_fn="^[[:blank:]]*(${name_re}[[:blank:]]*\(\)|function[[:blank:]]+$name_re)"
+  local ps_fn="^[[:blank:]]*function[[:blank:]]+$name_re"
+  local alias_re='^[[:blank:]]*alias[[:blank:]]+([^=[:blank:]]+)=(.*)$'
+  local usage_re='^#?[[:blank:]]*(Uso|Usage)[[:blank:]]*:[[:blank:]]*(.*)$'
+  local title_re='^#[[:blank:]]+[^[:blank:]]+[[:blank:]]+—[[:blank:]]+(.*)$'
+  local -i number=0 next_usage=0
+  while IFS= read -r line || [[ -n $line ]]; do
+    (( ++number ))
+    line=${line%$'\r'}
+    if [[ $file == *.ps1 ]]; then
+      if [[ $line =~ $ps_fn ]]; then
+        definitions+=("$match[1]   ·   $file:$number")
+      fi
+    elif [[ $line =~ $shell_fn ]]; then
+      definitions+=("${match[2]:-${match[3]}}   ·   $file:$number")
+    elif [[ $file == config/zsh/* && $line =~ $alias_re ]]; then
+      alias_values[$match[1]]=${(Q)match[2]}
+    fi
+    if [[ -z $description && $line =~ $title_re ]]; then
+      description=$match[1]
+    fi
+    if (( next_usage )); then
+      usage=${${line#\#}##[[:blank:]]#}
+      next_usage=0
+    elif [[ -z $usage && $line =~ $usage_re ]]; then
+      usage=$match[2]
+      [[ -n $usage ]] || next_usage=1
+    fi
+  done < "$file"
+
+  # Las rutas siguen siendo invocables desde otra carpeta y con espacios.
+  location=${(q)root}/${(q)file}
+  case $file in
+    lib/*|config/*) library_files+=("$file${description:+   —   $description}"); return ;;
+    bin/*) invocation=${(q)file:t} ;;
+    *.ps1) invocation="pwsh -File $location" ;;
+    *.zsh) invocation="zsh $location" ;;
+    *) invocation="bash $location" ;;
+  esac
+  if [[ -n $usage ]]; then
+    [[ $usage == 'sudo '* ]] && invocation="sudo $invocation"
+    usage=${usage#sudo }
+    usage=${usage%%[[:blank:]][[:blank:]]*}
+    [[ $usage == *' '* ]] && invocation+=" ${usage#* }"
+  fi
+  invocation+="${description:+   —   $description}"
+  if [[ $file == bin/* ]]; then
+    commands_list+=("$invocation")
+  else
+    scripts+=("$invocation")
+  fi
+}
+
+show_group() {
+  local title=$1 item
+  shift
+  local -a matches
+  for item in "$@"; do
+    [[ ${(L)item} == *"$query"* ]] && matches+=("$item")
+  done
+  if (( ${#matches} )); then
+    printf '\n%s%s%s\n' "$accent" "$title" "$reset"
+    printf '  %s\n' "${matches[@]}"
+    found=1
+  fi
+}
+
+show_guide() {
+  local -i found=0
+  local file name
+  local -a files aliases_list
+  files=(bin/*(N.) **/(*.sh|*.bash|*.zsh|*.ps1|.zshrc)(N.))
+  for file in "${(u)files[@]}"; do index_file "$file"; done
+  for name in ${(ok)alias_values}; do
+    aliases_list+=("$name   →   $alias_values[$name]")
+  done
+  print -r -- 'Guía de los dotfiles'
+  [[ -n $navigation ]] && print -r -- "$navigation"
+  show_group 'Comandos en el PATH' "${commands_list[@]}"
+  show_group 'Alias definidos en Zsh' "${aliases_list[@]}"
+  show_group 'Scripts · ejecución desde cualquier carpeta' "${scripts[@]}"
+  show_group 'Módulos de configuración y bibliotecas' "${library_files[@]}"
+  show_group 'Funciones · nombre y archivo:línea de la definición' "${definitions[@]}"
+  if [[ -z $query ]]; then
+    print -r -- "Para usar una función de biblioteca, abre su intérprete y carga el archivo."
+    print -r -- "Ejemplo en Bash: source ${(q)root}/lib/detect.sh"
+    print -r -- 'Luego ejecuta detect_os y consulta el resultado con echo "$DOTFILES_OS".'
+    print -r -- 'Las funciones internas de un script se usan a través del comando que las contiene.'
+  fi
+  (( found )) || print -r -- "Sin coincidencias para «$*»."
+}
+
+accent='' reset='' navigation=''
+if [[ -t 1 && ${TERM:-dumb} != dumb ]]; then
+  navigation='↑ ↓ desplazarse    / buscar    n siguiente    q cerrar'
+  if (( $+commands[less] )); then
+    if [[ -z ${NO_COLOR+x} ]]; then
+      accent=$'\e[1;36m' reset=$'\e[0m'
+    fi
+    show_guide "$@" | command less -Ri
+    exit $?
+  elif (( $+commands[more] )); then
+    navigation='Espacio avanzar    / buscar    q cerrar'
+    show_guide "$@" | command more
+    exit $?
+  fi
+  navigation=''
+fi
+show_guide "$@"
